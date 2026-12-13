@@ -4,6 +4,18 @@ Inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Note: this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Rails 7.2 support. The gemspec allows `rails < 7.3`, and CI runs the suite on Rails 7.0, 7.1 and 7.2. Every Rails 7.2
+  change lives in `lib/fibered_mysql2/rails72.rb`, which is loaded only when `ActiveRecord.gem_version >= "7.2"`, so no
+  existing line runs differently on Rails 7.0 or 7.1. On Rails 7.2:
+  - The pool's per-fiber `connection` cache is removed, because Rails 7.2 already leases connections per
+    `ActiveSupport::IsolatedExecutionState.context` (the fiber, with `isolation_level = :fiber`).
+  - `reap_connections` finds orphaned connections among the pool's own connections, because Rails 7.2 tracks leases
+    instead of `@thread_cached_conns`.
+  - The adapter registers with `ActiveRecord::ConnectionAdapters.register`, because Rails 7.2 resolves adapters through
+    that registry instead of `<adapter>_connection` factory methods.
+
 ## [0.5.0] - 2026-11-18
 ### Changed
 - On the EventMachine reactor thread, `FiberedMysql2Adapter.new_client` now connects on a separate thread and yields the

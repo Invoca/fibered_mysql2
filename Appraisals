@@ -2,4 +2,4 @@
 
 require "appraisal/matrix"
 
-appraisal_matrix(rails: [">= 7.0", "< 7.2"])
+appraisal_matrix(rails: [">= 7.0", "< 7.3"])

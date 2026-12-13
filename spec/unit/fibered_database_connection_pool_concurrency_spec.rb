@@ -15,6 +15,11 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool, "while a new connec
     end
   end
 
+  # Rails 7.2 adapters connect on first use rather than at checkout.
+  def check_out(pool)
+    ActiveRecord.gem_version >= "7.2" ? pool.lease_connection.tap(&:verify!) : pool.connection
+  end
+
   def elapsed_since(started)
     Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
   end
@@ -33,7 +38,11 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool, "while a new connec
                                                    pool: 3, checkout_timeout: 0.5)
   end
 
-  after { PoolConcurrencySpecRecord.remove_connection }
+  after do
+    # Rails 7.2's disconnect resets (reconnects) connections whose owner fiber has finished, so check them in first.
+    PoolConcurrencySpecRecord.connection_pool.reap_connections if ActiveRecord.gem_version >= "7.2"
+    PoolConcurrencySpecRecord.remove_connection
+  end
 
   it "lets other fibers check connections in and out" do
     pool = PoolConcurrencySpecRecord.connection_pool
@@ -45,7 +54,7 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool, "while a new connec
 
       connect_delays << 0
       holder = Fiber.new do
-        pool.connection
+        check_out(pool)
         Fiber.yield
         checkin_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         pool.release_connection
@@ -56,7 +65,7 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool, "while a new connec
       EM.add_timer(0.05) do
         connect_delays << 1.0
         Fiber.new do
-          pool.connection
+          check_out(pool)
           events[:slow_connected_at] = elapsed_since(started)
         end.resume
       end
@@ -66,7 +75,7 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool, "while a new connec
       EM.add_timer(0.3) do
         connect_delays << 0
         Fiber.new do
-          pool.connection
+          check_out(pool)
           events[:fast_connected_at] = elapsed_since(started)
         rescue => ex
           events[:fast_error] = ex

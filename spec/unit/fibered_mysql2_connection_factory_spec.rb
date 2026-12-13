@@ -24,6 +24,11 @@ RSpec.describe FiberedMysql2::FiberedMysql2ConnectionFactory do
           :username => 'root',
           :pool => 10
         )
+        # Rails 7.2 adapters connect on first use rather than at checkout.
+        if ActiveRecord.gem_version >= "7.2"
+          allow(client).to receive(:abandon_results!)
+          ActiveRecord::Base.connection.verify!
+        end
       end
 
       it { is_expected.to be_a(FiberedMysql2::FiberedMysql2Adapter) }
@@ -45,6 +50,8 @@ RSpec.describe FiberedMysql2::FiberedMysql2ConnectionFactory do
       allow(client).to receive(:closed?) { false }
       allow(client).to receive(:server_info).and_return({ version: "5.7.27" })
       allow(client).to receive(:query).and_return(stub_mysql_client_result)
+      # Rails 7.2 abandons any pending results after every query.
+      allow(client).to receive(:abandon_results!) if ActiveRecord.gem_version >= "7.2"
     end
 
     it "should work with basic nesting" do
