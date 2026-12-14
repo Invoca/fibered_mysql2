@@ -6,7 +6,7 @@ Note: this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 ### Added
-- Rails 7.2 support. The gemspec allows `rails < 7.3`, and CI runs the suite on Rails 7.0, 7.1 and 7.2. Every Rails 7.2
+- Rails 7.2 support. The gemspec allows `rails < 8`, and CI runs the suite on Rails 7.0, 7.1 and 7.2. Every Rails 7.2
   change lives in `lib/fibered_mysql2/rails72.rb`, which is loaded only when `ActiveRecord.gem_version >= "7.2"`, so no
   existing line runs differently on Rails 7.0 or 7.1. On Rails 7.2:
   - The pool's per-fiber `connection` cache is removed, because Rails 7.2 already leases connections per
