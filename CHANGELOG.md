@@ -6,6 +6,9 @@ Note: this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 ### Added
+- Rails 8.0 support. The gemspec allows `rails < 8.1`, and CI also runs the suite on Rails 8.0. The Rails 7.2 code
+  runs unchanged on 8.0, so Rails 7.0 and 7.1 still run the released code. Only the specs' test doubles change on 8.0:
+  pool configs take a `ConnectionDescriptor`, and the stubbed client answers `affected_rows` and its results `free`.
 - Rails 7.2 support. The gemspec allows `rails < 8`, and CI runs the suite on Rails 7.0, 7.1 and 7.2. Every Rails 7.2
   change lives in `lib/fibered_mysql2/rails72.rb`, which is loaded only when `ActiveRecord.gem_version >= "7.2"`, so no
   existing line runs differently on Rails 7.0 or 7.1. On Rails 7.2:

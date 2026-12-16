@@ -332,6 +332,9 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool do
     let(:spec) do
       if ActiveRecord.gem_version < "7.0"
         ActiveRecord::ConnectionAdapters::PoolConfig.new(name, ActiveRecord::DatabaseConfigurations::HashConfig.new("staging", "staging", config))
+      elsif ActiveRecord.gem_version >= "8.0" # Rails 8.0 pools are owned by a connection descriptor, not a name.
+        descriptor = ActiveRecord::ConnectionAdapters::ConnectionHandler::ConnectionDescriptor.new(name)
+        ActiveRecord::ConnectionAdapters::PoolConfig.new(descriptor, ActiveRecord::DatabaseConfigurations::HashConfig.new("primary", "primary", config), "primary", nil)
       else
         ActiveRecord::ConnectionAdapters::PoolConfig.new(name, ActiveRecord::DatabaseConfigurations::HashConfig.new("primary", "primary", config), "primary", nil)
       end
@@ -398,6 +401,8 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool do
       allow(client).to receive(:server_info).and_return({ version: "5.7.27" })
       # Rails 7.2 abandons any pending results after every query.
       allow(client).to receive(:abandon_results!) if ActiveRecord.gem_version >= "7.2"
+      # Rails 8.0 reads the affected row count after every query.
+      allow(client).to receive(:affected_rows) { 0 } if ActiveRecord.gem_version >= "8.0"
       pooled_client = client
       FakeConnect.handler = ->(*) { pooled_client }
 

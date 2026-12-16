@@ -3,7 +3,8 @@
 require_relative '../../lib/fibered_mysql2/fibered_mysql2_connection_factory'
 
 RSpec.describe FiberedMysql2::FiberedMysql2ConnectionFactory do
-  let(:stub_mysql_client_result) { Struct.new(:fields, :to_a).new([], []) }
+  # Like Mysql2::Result, which Rails 8.0 frees once it has read the rows.
+  let(:stub_mysql_client_result) { Struct.new(:fields, :to_a) { def free; end }.new([], []) }
 
   describe "#fibered_mysql2_connection" do
     let(:client) { double(Mysql2::EM::Client) }
@@ -52,6 +53,8 @@ RSpec.describe FiberedMysql2::FiberedMysql2ConnectionFactory do
       allow(client).to receive(:query).and_return(stub_mysql_client_result)
       # Rails 7.2 abandons any pending results after every query.
       allow(client).to receive(:abandon_results!) if ActiveRecord.gem_version >= "7.2"
+      # Rails 8.0 reads the affected row count after every query.
+      allow(client).to receive(:affected_rows) { 0 } if ActiveRecord.gem_version >= "8.0"
     end
 
     it "should work with basic nesting" do
