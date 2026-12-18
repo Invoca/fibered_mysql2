@@ -1,38 +1,12 @@
 ---
+name: Release
 on:
   push:
-    tags:
-    - 'v*'
-    - '!v*.pre*'
-
-name: Create Release
-
+    branches: [master, v0.x-master]
+permissions: {}
 jobs:
-  build:
-    name: Create Release
-    runs-on: ubuntu-latest
-    steps:
-      - name: Get version from tag
-        id: tag_name
-        shell: bash
-        run: |
-          echo ::set-output name=current_version::${GITHUB_REF#refs/tags/v}
-      - name: Checkout code
-        uses: actions/checkout@v2
-      - name: Get Changelog Entry
-        id: changelog_reader
-        uses: mindsers/changelog-reader-action@v1
-        with:
-          version: ${{ steps.tag_name.outputs.current_version }}
-          path: ./CHANGELOG.md
-      - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GEM_RELEASE_GIT_TOKEN }}
-        with:
-          tag_name: ${{ github.ref }}
-          release_name: Release ${{ github.ref }}
-          body: ${{ steps.changelog_reader.outputs.log_entry }}
-          draft: false
-          prerelease: false
+  release:
+    uses: Invoca/gem-release-workflows/.github/workflows/gem-release.yml@7f290f87149fb3f7c31735930a881ac7c71b03d2 # v1.1.0
+    permissions:
+      contents: write   # push the v<version> tag
+      id-token: write   # rubygems.org trusted publishing
