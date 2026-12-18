@@ -25,6 +25,8 @@ RSpec.describe FiberedMysql2::FiberedMysql2Adapter, "connecting without blocking
       allow(client).to receive_messages(query_options: {}, server_info: { version: "8.0.36" }, ping: ping, closed?: false,
                                         query: query_result, close: nil)
       allow(client).to receive(:escape) { |value| value }
+      # Rails 7.2 abandons any pending results after every query.
+      allow(client).to receive(:abandon_results!) if ActiveRecord.gem_version >= "7.2"
     end
   end
 

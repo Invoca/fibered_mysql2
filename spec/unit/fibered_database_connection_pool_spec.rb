@@ -396,6 +396,8 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool do
       allow(client).to receive(:query)
       allow(client).to receive(:info).and_return({ version: "5.7.27" })
       allow(client).to receive(:server_info).and_return({ version: "5.7.27" })
+      # Rails 7.2 abandons any pending results after every query.
+      allow(client).to receive(:abandon_results!) if ActiveRecord.gem_version >= "7.2"
       pooled_client = client
       FakeConnect.handler = ->(*) { pooled_client }
 
@@ -462,6 +464,7 @@ RSpec.describe FiberedMysql2::FiberedDatabaseConnectionPool do
           expect(ActiveRecord::Base.connection_pool).to receive(:reap_connections).with(no_args).exactly(reap_connection_count).times.and_call_original
 
           c0 = ActiveRecord::Base.connection
+          c0.verify! if ActiveRecord.gem_version >= "7.2" # Rails 7.2 adapters connect on first use rather than at checkout.
           connection_pool = c0.pool
           c1 = nil
 
